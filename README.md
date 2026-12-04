@@ -3,6 +3,8 @@
 
 Publishes a Dart or Flutter package with `dart pub publish --force`. Authenticate Dart in advance using the supported pub.dev or hosted-registry mechanism; the plugin does not accept or log credentials.
 
+Use the native binary with Dart installed on `PATH`. No container image is published.
+
 The package's `pubspec.yaml` must have a name and a version matching the semrel release version. A `publish_to: none` package is rejected. Dart performs the remaining package and registry validation.
 
 ```yaml
