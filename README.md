@@ -8,7 +8,7 @@ The package's `pubspec.yaml` must have a name and a version matching the semrel 
 ```yaml
 plugins:
   - uses: "@semrel/publisher-pubdev"
-    phase: publish
+    phase: release
     args:
       dir: .
 ```
