@@ -17,6 +17,14 @@ plugins:
 
 `SEMREL_PLUGIN_DIR` selects the package directory (default `.`). The version comes from `SEMREL_VERSION`, falling back to `SEMREL_NEXT_VERSION`, with a leading `v` removed. `SEMREL_DRY_RUN=true` validates the manifest and prints the command without invoking Dart or publishing.
 
+## Installation
+
+```sh
+semrel plugin install @semrel/publisher-pubdev
+```
+
+This installs the binary from the registry and records its checksums in `.semrel.lock`. See the [plugin documentation](https://www.semrel.io/plugins/publishers/publisher-pubdev/) for configuration, prerequisites, and dry-run behavior.
+
 ## Development
 
 ```sh
