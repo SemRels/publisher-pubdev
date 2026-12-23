@@ -11,12 +11,19 @@ Authenticate Dart in advance using the supported pub.dev or hosted-registry
 mechanism; the plugin does not accept or log credentials.
 
 This plugin is distributed as the standalone Go binary
-`semrel-plugin-publisher-pubdev`. Semrel executes the binary as a subprocess,
-provides plugin configuration through `SEMREL_PLUGIN_*` environment variables,
-provides release context through `SEMREL_*` environment variables, reads
-standard output, and treats exit code `0` as success and any non-zero exit code
-as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
-`$PATH`.
+`semrel-plugin-publisher-pubdev`. semrel starts it as a gRPC plugin and calls
+its `PublisherPlugin.Publish` RPC (see [Protocol](#protocol)). Install the
+binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
+
+## Protocol
+
+This plugin speaks only the semrel gRPC plugin protocol
+([ADR-001](https://github.com/SemRels/semrel/blob/main/docs/adr/ADR-001-grpc-plugin-transport.md),
+hashicorp/go-plugin). It requires a semrel core with gRPC plugin support
+([SemRels/semrel#432](https://github.com/SemRels/semrel/pull/432)). The legacy
+env/stdout/exit-code protocol is no longer supported: running the binary
+directly only answers `--version` and `--info`; otherwise it prints a hint and
+exits with code 2.
 
 ## Installation
 
@@ -68,21 +75,23 @@ plugins:
 ## Options
 
 Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
-passes each entry to the plugin as the environment variable shown in the table,
-so you can also set that variable directly (for example in your CI environment)
-instead of using `args`.
+passes `args` to the plugin in the gRPC release context. You can also set the
+environment variable shown in the table (for example in your CI environment)
+instead of using `args`; an entry in `args` takes precedence.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
 | `dir` | `SEMREL_PLUGIN_DIR` | Optional | Directory of the package; must contain `pubspec.yaml`. | `.` |
 
-## `SEMREL_*` release context used
+## Release context used
 
-| Variable | Description |
+The plugin reads these fields of the gRPC release context:
+
+| Field | Description |
 | --- | --- |
-| `SEMREL_VERSION` | Release version; a leading `v` is removed. |
-| `SEMREL_NEXT_VERSION` | Used when `SEMREL_VERSION` is empty; a leading `v` is removed. |
-| `SEMREL_DRY_RUN` | Boolean. When true, the plugin validates its inputs and prints the command instead of running it. An unparsable value is an error. |
+| `version` | Release version; a leading `v` is removed. |
+| `next_version` | Used when `version` is empty; a leading `v` is removed. |
+| `dry_run` | When true, the plugin validates its inputs and reports the command instead of running it. |
 
 ## Behavior
 
@@ -90,8 +99,18 @@ The package's `pubspec.yaml` must have a name and a version matching the release
 version. A package with `publish_to: none` is rejected. Dart performs the
 remaining package and registry validation.
 
-With `SEMREL_DRY_RUN=true` the plugin validates the manifest and prints the
-command without invoking Dart or publishing.
+In a dry run (`semrel release --dry-run`) the plugin validates the manifest
+and reports the command without invoking Dart or publishing. After a
+publication the `Publish` response lists the package as
+`<absolute-dir>@<version>`.
+
+## Testing
+
+Call the plugin through semrel instead of running the binary directly:
+
+```sh
+semrel plugin call ./bin/plugin --phase release --version 1.2.3 --arg dir=. --dry-run
+```
 
 ## License
 
