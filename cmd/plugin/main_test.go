@@ -23,7 +23,7 @@ func TestDryRunDoesNotInvokeDart(t *testing.T) {
 	env := map[string]string{"SEMREL_PLUGIN_DIR": dir, "SEMREL_VERSION": "v1.2.3", "SEMREL_DRY_RUN": "true"}
 	var out, errOut bytes.Buffer
 	called := false
-	code := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, string, io.Writer, io.Writer) error {
+	code, _ := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, string, io.Writer, io.Writer) error {
 		called = true
 		return nil
 	})
@@ -39,7 +39,7 @@ func TestPublishPropagatesDartFailure(t *testing.T) {
 	}
 	env := map[string]string{"SEMREL_PLUGIN_DIR": dir, "SEMREL_VERSION": "1.2.3"}
 	var out, errOut bytes.Buffer
-	code := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, string, io.Writer, io.Writer) error {
+	code, _ := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, string, io.Writer, io.Writer) error {
 		return errors.New("publication failed")
 	})
 	if code == 0 || !strings.Contains(errOut.String(), "publication failed") {

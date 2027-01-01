@@ -8,36 +8,52 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/SemRels/publisher-pubdev/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
+const (
+	pluginName          = "publisher-pubdev"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv, plugin.Run))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Publisher:      newPublisherServer(),
+	})
 }
 
-func run(stdout, stderr io.Writer, getenv func(string) string, execute func(context.Context, string, io.Writer, io.Writer) error) int {
-	_, _ = fmt.Fprintln(stderr, "plugin_schema_version=1")
+// run publishes the Dart package and returns the exit code and, after a real
+// publication, the published package directory as "<dir>@<version>".
+func run(stdout, stderr io.Writer, getenv func(string) string, execute func(context.Context, string, io.Writer, io.Writer) error) (int, []string) {
+	_, _ = fmt.Fprintf(stderr, "plugin_schema_version=%d\n", pluginSchemaVersion)
 	cfg, err := plugin.LoadConfig(getenv)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-pubdev: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	dir, err := plugin.Plan(cfg)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-pubdev: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	if cfg.DryRun {
 		_, _ = fmt.Fprintln(stderr, "[dry-run] publisher-pubdev: would invoke Dart publish")
 		_, _ = fmt.Fprintf(stdout, "directory: %q\ndart pub publish --force\n", dir)
-		return 0
+		return 0, nil
 	}
 	if err := execute(context.Background(), dir, stdout, stderr); err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-pubdev: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	_, _ = fmt.Fprintln(stdout, "publisher-pubdev: Dart publish completed")
-	return 0
+	return 0, []string{dir + "@" + cfg.Version}
 }
